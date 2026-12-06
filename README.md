@@ -5,7 +5,8 @@
 [![SQLite / SQL](https://shields.io)](https://sqlite.org)
 [![Power BI](https://shields.io)](https://microsoft.com)
 [![IATA Standards](https://shields.io)](https://iata.org)
-> **Live Interactive Operations Command Center:** [Click Here to Launch Live Dashboard](https://github.io)
+> **Live Interactive Operations Command Center:** [Click Here to Launch Live Dashboard](https://am-aerolyze.github.io/dxb-aeroschedule-engine/output/reports/DXB_AeroSchedule_Dashboard.html
+))
 
 ![DXB AeroSchedule Operations Command Center](powerbi/dashboard_preview.png)
 ---
