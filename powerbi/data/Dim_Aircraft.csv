@@ -1,0 +1,5 @@
+tail_number,aircraft_type,service_role,seat_capacity,cargo_tonnes,min_turnaround_mins,max_daily_block_hrs,home_base
+A6-SIM1,B738,PAX,174,2.5,45,14.5,DXB
+A6-SIM2,B38M,PAX,166,2.8,45,15.0,DXB
+A6-SIM3,B38M,PAX,166,2.8,45,15.0,DXB
+A6-SIMF,B73F,CARGO,0,23.9,90,13.5,DXB

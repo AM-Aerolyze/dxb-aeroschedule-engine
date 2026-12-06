@@ -1,0 +1,8 @@
+iata_code,airport_name,country,utc_offset,slot_level,station_mgt_mins,curfew_start_utc,curfew_end_utc,notam_restriction
+DXB,Dubai International,UAE,+0400,Level 3,50,,,
+AMM,Queen Alia International,Jordan,+0300,Level 2,45,,,
+KWI,Kuwait International,Kuwait,+0300,Level 3,45,,,
+DOH,Hamad International,Qatar,+0300,Level 3,45,,,
+IST,Istanbul Airport,Turkey,+0300,Level 3,55,01:00,03:30,RWY Night Closure 0100-0330Z
+NBO,Jomo Kenyatta International,Kenya,+0300,Level 2,90,,,Cargo Apron Stand Limit
+ADD,Bole International,Ethiopia,+0300,Level 2,85,,,

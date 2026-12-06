@@ -1,0 +1,5 @@
+slot_series_id,airport_iata,airport_name,slot_level,flight_number,movement_type,slot_time_utc,season_code,allocated_slots,operated_slots,canceled_slots,utilization_pct,min_required_slots,safety_margin_flights,compliance_status
+SLOT-DXB-101D,DXB,Dubai International,Level 3,FZ101,DEP,04:00,W26,100,94,6,94.0,80,14,HEALTHY - PROTECTED
+SLOT-KWI-201A,KWI,Kuwait International,Level 3,FZ201,ARR,06:45,W26,80,66,14,82.5,64,2,WARNING - SCR REVIEW
+SLOT-IST-412A,IST,Istanbul Airport,Level 3,FZ412,ARR,02:15,W26,60,46,14,76.67,48,-2,CRITICAL - HISTORIC LOSS RISK
+SLOT-DOH-105A,DOH,Hamad International,Level 3,FZ105,ARR,13:15,W26,90,81,9,90.0,72,9,HEALTHY - PROTECTED

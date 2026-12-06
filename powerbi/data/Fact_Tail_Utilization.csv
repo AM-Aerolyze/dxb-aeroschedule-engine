@@ -1,0 +1,5 @@
+tail_number,aircraft_type,service_role,daily_sectors,total_block_mins,daily_block_hours,max_daily_block_hrs,utilization_efficiency_pct,total_daily_seats,total_daily_cargo_tonnes
+A6-SIM1,B738,PAX,4,525,8.75,14.5,60.3,696,10.0
+A6-SIM2,B38M,PAX,2,210,3.5,15.0,23.3,332,5.6
+A6-SIM3,B38M,PAX,5,640,10.67,15.0,71.1,830,14.0
+A6-SIMF,B73F,CARGO,3,700,11.67,13.5,86.4,0,71.7

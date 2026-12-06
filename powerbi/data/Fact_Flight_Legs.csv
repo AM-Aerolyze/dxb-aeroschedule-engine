@@ -1,0 +1,15 @@
+schedule_id,carrier_code,flight_number,service_type,product_segment,tail_number,aircraft_type,origin_iata,origin_airport,dest_iata,dest_airport,sector_pair,dep_date,dep_time_utc,arr_date,arr_time_utc,block_mins,block_hours,offered_seats,offered_cargo_tonnes,operating_days,schedule_status
+1,FZ,FZ101,J,Passenger,A6-SIM1,B738,DXB,Dubai International,AMM,Queen Alia International,DXB-AMM,2026-12-07,04:00,2026-12-07,07:15,195,3.25,174,2.5,1234567,APPROVED
+2,FZ,FZ102,J,Passenger,A6-SIM1,B738,AMM,Queen Alia International,DXB,Dubai International,AMM-DXB,2026-12-07,08:00,2026-12-07,11:00,180,3.0,174,2.5,1234567,APPROVED
+3,FZ,FZ105,J,Passenger,A6-SIM1,B738,DXB,Dubai International,DOH,Hamad International,DXB-DOH,2026-12-07,12:00,2026-12-07,13:15,75,1.25,174,2.5,1234567,APPROVED
+4,FZ,FZ106,J,Passenger,A6-SIM1,B738,DOH,Hamad International,DXB,Dubai International,DOH-DXB,2026-12-07,14:15,2026-12-07,15:30,75,1.25,174,2.5,1234567,APPROVED
+5,FZ,FZ201,J,Passenger,A6-SIM2,B38M,DXB,Dubai International,KWI,Kuwait International,DXB-KWI,2026-12-07,05:00,2026-12-07,06:45,105,1.75,166,2.8,1234567,APPROVED
+6,FZ,FZ204,J,Passenger,A6-SIM3,B38M,DOH,Hamad International,DXB,Dubai International,DOH-DXB,2026-12-07,08:30,2026-12-07,09:45,75,1.25,166,2.8,1234567,APPROVED
+7,FZ,FZ301,J,Passenger,A6-SIM3,B38M,DXB,Dubai International,KWI,Kuwait International,DXB-KWI,2026-12-07,10:45,2026-12-07,12:30,105,1.75,166,2.8,1234567,APPROVED
+8,FZ,FZ302,J,Passenger,A6-SIM3,B38M,KWI,Kuwait International,DXB,Dubai International,KWI-DXB,2026-12-07,13:30,2026-12-07,15:10,100,1.67,166,2.8,1234567,APPROVED
+9,FZ,FZ412,J,Passenger,A6-SIM3,B38M,DXB,Dubai International,IST,Istanbul Airport,DXB-IST,2026-12-07,23:00,2026-12-08,03:45,285,4.75,166,2.8,1234567,APPROVED
+10,FZ,FZ901,F,Cargo Freighter,A6-SIMF,B73F,DXB,Dubai International,NBO,Jomo Kenyatta International,DXB-NBO,2026-12-07,02:00,2026-12-07,07:10,310,5.17,0,23.9,1357,APPROVED
+11,FZ,FZ902,F,Cargo Freighter,A6-SIMF,B73F,NBO,Jomo Kenyatta International,ADD,Bole International,NBO-ADD,2026-12-07,08:40,2026-12-07,10:40,120,2.0,0,23.9,1357,APPROVED
+12,FZ,FZ903,F,Cargo Freighter,A6-SIMF,B73F,ADD,Bole International,DXB,Dubai International,ADD-DXB,2026-12-07,12:20,2026-12-07,16:50,270,4.5,0,23.9,1357,APPROVED
+13,FZ,FZ202,J,Passenger,A6-SIM2,B38M,KWI,Kuwait International,DXB,Dubai International,KWI-DXB,2026-12-07,07:45,2026-12-07,09:30,105,1.75,166,2.8,1234567,APPROVED
+14,FZ,FZ203,J,Passenger,A6-SIM3,B38M,DXB,Dubai International,DOH,Hamad International,DXB-DOH,2026-12-07,06:15,2026-12-07,07:30,75,1.25,166,2.8,1234567,APPROVED
