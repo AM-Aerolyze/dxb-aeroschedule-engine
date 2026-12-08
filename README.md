@@ -7,7 +7,7 @@
 [![Power BI](https://shields.io)](https://microsoft.com)
 [![IATA Standards](https://shields.io)](https://iata.org)
 
-> **Live Interactive Operations Command Center:** [Click Here to Launch Live Dashboard](https://github.io)
+> **Live Interactive Operations Command Center:** [Click Here to Launch Live Dashboard](https://github.io))
 ---
 
 ## 1. Executive Summary
