@@ -6,7 +6,8 @@ Generates a self-contained, interactive HTML dashboard
 Corporate Schedules Repository using Plotly—featuring live segment filters
 that dynamically update KPI scorecards and schedule tables, hub wave-bank
 density analytics, fleet utilization benchmarks, IATA 80/20 slot compliance,
-and live SSIM/SCR artifact inspection.
+IATA WASG Chapter 9 Slot Performance Monitoring (±15m SAL drift), and live
+SSIM/SCR artifact inspection.
 """
 
 import html
@@ -19,13 +20,19 @@ import plotly.io as pio
 from src import config
 
 
-def load_command_center_data() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def load_command_center_data() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Load validated star-schema views from the Corporate Schedules Repository."""
     with sqlite3.connect(config.DB_PATH) as conn:
         legs_df = pd.read_sql_query("SELECT * FROM vw_bi_fact_flight_legs;", conn)
         util_df = pd.read_sql_query("SELECT * FROM vw_bi_fact_tail_utilization;", conn)
         slot_df = pd.read_sql_query("SELECT * FROM vw_bi_fact_slot_governance;", conn)
-    return legs_df, util_df, slot_df
+        try:
+            spm_df = pd.read_sql_query(
+                "SELECT * FROM vw_bi_fact_spm_drift ORDER BY off_slot_rate_pct DESC;", conn
+            )
+        except Exception:
+            spm_df = pd.DataFrame()
+    return legs_df, util_df, slot_df, spm_df
 
 
 def build_utilization_chart(util_df: pd.DataFrame) -> str:
@@ -129,6 +136,88 @@ def build_slot_chart(slot_df: pd.DataFrame) -> str:
     return pio.to_html(fig, full_html=False, include_plotlyjs=False)
 
 
+def build_spm_chart(spm_df: pd.DataFrame) -> str:
+    """Create IATA WASG Chapter 9 ±15m SAL Off-Slot Drift & Mean Bias chart."""
+    if spm_df.empty:
+        return "<p style='color:#64748B;'>Run `python run_pipeline.py` to populate WASG Chapter 9 SPM telemetry.</p>"
+
+    bar_colors = [
+        "#DC2626"
+        if rate >= 30.0
+        else ("#D97706" if rate >= 20.0 else "#008080")
+        for rate in spm_df["off_slot_rate_pct"]
+    ]
+    labels = [
+        f"{rate:.1f}% ({bias:+.1f}m bias)"
+        for rate, bias in zip(spm_df["off_slot_rate_pct"], spm_df["mean_signed_bias_mins"])
+    ]
+
+    fig = go.Figure(
+        go.Bar(
+            x=spm_df["slot_series_id"] + " (" + spm_df["flight_number"] + ")",
+            y=spm_df["off_slot_rate_pct"],
+            marker_color=bar_colors,
+            text=labels,
+            textposition="outside",
+            hovertemplate="Series: %{x}<br>Off-Slot Rate (>±15m): %{y:.2f}%<extra></extra>",
+        )
+    )
+    fig.add_hline(
+        y=30.0,
+        line_dash="dash",
+        line_color="#DC2626",
+        annotation_text="30% Critical Ch.9 Misuse Threshold",
+        annotation_position="top right",
+    )
+    fig.add_hline(
+        y=20.0,
+        line_dash="dot",
+        line_color="#D97706",
+        annotation_text="20% SAL Drift Warning",
+        annotation_position="top left",
+    )
+    fig.update_layout(
+        height=300,
+        margin=dict(l=15, r=15, t=35, b=25),
+        yaxis=dict(
+            range=[0, max(78, float(spm_df["off_slot_rate_pct"].max()) + 16)],
+            title="Off-Slot Operations % (>±15m)",
+        ),
+        plot_bgcolor="#FFFFFF",
+        paper_bgcolor="#FFFFFF",
+        font=dict(family="Segoe UI, Arial, sans-serif", color="#0B1F3A"),
+    )
+    return pio.to_html(fig, full_html=False, include_plotlyjs=False)
+def build_spm_table_html(spm_df: pd.DataFrame) -> str:
+    """Build HTML table rows for WASG Chapter 9 Slot Performance Monitoring."""
+    if spm_df.empty:
+        return '<tr><td colspan="8">No SPM drift telemetry loaded.</td></tr>'
+
+    rows_html: list[str] = []
+    for _, r in spm_df.iterrows():
+        status = str(r["spm_compliance_status"])
+        if "CRITICAL" in status:
+            badge_cls = "tag-crit"
+        elif "WARNING" in status:
+            badge_cls = "tag-cargo"
+        else:
+            badge_cls = "tag-ok"
+
+        rows_html.append(
+            "<tr>"
+            f"<td><strong>{r['slot_series_id']}</strong></td>"
+            f"<td>{r['flight_number']} ({r['airport_iata']} {r['movement_type']})</td>"
+            f"<td>{int(r['monitored_operations'])}</td>"
+            f"<td>{int(r['off_slot_ops'])}</td>"
+            f"<td><strong>{r['off_slot_rate_pct']:.2f}%</strong></td>"
+            f"<td>{r['mean_signed_bias_mins']:+.1f}m</td>"
+            f"<td>{r['mean_abs_drift_mins']:.1f}m</td>"
+            f'<td><span class="tag {badge_cls}">{status}</span></td>'
+            "</tr>"
+        )
+    return "\n".join(rows_html)
+
+
 def build_hub_wave_chart(legs_df: pd.DataFrame) -> str:
     """Create DXB Hub Wave Bank Density chart (Departures vs. Arrivals by UTC Hour)."""
     hours = list(range(24))
@@ -140,22 +229,8 @@ def build_hub_wave_chart(legs_df: pd.DataFrame) -> str:
     hour_labels = [f"{h:02d}:00Z" for h in hours]
 
     fig = go.Figure()
-    fig.add_trace(
-        go.Bar(
-            x=hour_labels,
-            y=dep_counts,
-            name="DXB Hub Departures",
-            marker_color="#0B1F3A",
-        )
-    )
-    fig.add_trace(
-        go.Bar(
-            x=hour_labels,
-            y=arr_counts,
-            name="DXB Hub Arrivals",
-            marker_color="#00A896",
-        )
-    )
+    fig.add_trace(go.Bar(x=hour_labels, y=dep_counts, name="DXB Hub Departures", marker_color="#0B1F3A"))
+    fig.add_trace(go.Bar(x=hour_labels, y=arr_counts, name="DXB Hub Arrivals", marker_color="#00A896"))
     fig.update_layout(
         barmode="group",
         height=300,
@@ -199,6 +274,8 @@ def build_gantt_chart(legs_df: pd.DataFrame) -> str:
         font=dict(family="Segoe UI, Arial, sans-serif", color="#0B1F3A"),
     )
     return pio.to_html(fig, full_html=False, include_plotlyjs=False)
+
+
 def build_filterable_table_html(legs_df: pd.DataFrame) -> str:
     """Build interactive schedule table rows with data attributes for live JS filtering."""
     rows_html: list[str] = []
@@ -234,7 +311,7 @@ def load_ssim_preview() -> str:
 
 def generate_html_dashboard(open_browser: bool = True) -> None:
     """Assemble and save the complete interactive HTML Operations Command Center."""
-    legs_df, util_df, slot_df = load_command_center_data()
+    legs_df, util_df, slot_df, spm_df = load_command_center_data()
 
     total_sectors = len(legs_df)
     total_block_hrs = float(legs_df["block_hours"].sum())
@@ -245,9 +322,12 @@ def generate_html_dashboard(open_browser: bool = True) -> None:
     total_seats = int(legs_df["offered_seats"].sum())
     total_cargo = float(legs_df["offered_cargo_tonnes"].sum())
     at_risk_slots = int((slot_df["utilization_pct"] < config.SLOT_WARNING_THRESHOLD_PCT).sum())
+    off_slot_alerts = int((spm_df["off_slot_rate_pct"] >= 30.0).sum()) if not spm_df.empty else 0
 
     util_html = build_utilization_chart(util_df)
     slot_html = build_slot_chart(slot_df)
+    spm_chart_html = build_spm_chart(spm_df)
+    spm_table_rows = build_spm_table_html(spm_df)
     wave_html = build_hub_wave_chart(legs_df)
     gantt_html = build_gantt_chart(legs_df)
     table_rows = build_filterable_table_html(legs_df)
@@ -288,6 +368,7 @@ def generate_html_dashboard(open_browser: bool = True) -> None:
   .tag-pax {{ background: #DBEAFE; color: #1E40AF; }}
   .tag-cargo {{ background: #FEF3C7; color: #B45309; }}
   .tag-ok {{ background: #DCFCE7; color: #166534; }}
+  .tag-crit {{ background: #FEE2E2; color: #991B1B; }}
   details {{ background: #FFFFFF; border-radius: 10px; padding: 14px 20px; box-shadow: 0 3px 10px rgba(11, 31, 58, 0.07); margin-bottom: 16px; }}
   summary {{ font-weight: 700; font-size: 14.5px; color: #0B1F3A; cursor: pointer; }}
   pre {{ background: #0B1F3A; color: #E2E8F0; padding: 14px; border-radius: 8px; font-size: 11.5px; overflow-x: auto; }}
@@ -295,7 +376,6 @@ def generate_html_dashboard(open_browser: bool = True) -> None:
 </style>
 </head>
 <body>
-
   <div class="topbar">
     <div>
       <h1>DXB AeroSchedule Engine — Network & Schedules Planning Command Center</h1>
@@ -303,7 +383,6 @@ def generate_html_dashboard(open_browser: bool = True) -> None:
     </div>
     <div class="status-pill">SEASON {config.SEASON_CODE} | IATA SSIM APPROVED</div>
   </div>
-
   <div class="control-bar">
     <div class="filter-group">
       <span style="font-size:12px; font-weight:700; color:#64748B; margin-right:10px;">OPERATIONS FILTER:</span>
@@ -315,108 +394,76 @@ def generate_html_dashboard(open_browser: bool = True) -> None:
       Active View: <span id="activeViewLabel" style="color:#008080;">All Operations (PAX + Cargo)</span>
     </div>
   </div>
-
   <div class="aha-banner">
     <strong>KEY OPERATIONAL FINDING:</strong> Post-optimization operating plan achieves <strong>100% rotation viability (14/14 sectors)</strong>
     with <strong>86.4% freighter efficiency (A6-SIMF)</strong>, while exposing <strong>+11.5 hours of unallocated afternoon/evening slack on A6-SIM2</strong>
-    (+332 incremental daily seats potential) and flagging <strong>IST Slot Series SLOT-IST-412A (76.67%)</strong> for immediate historic-rights protection.
+    (+332 incremental daily seats potential), flagging <strong>IST Slot Series SLOT-IST-412A (76.67%)</strong> for historic-rights protection, and isolating
+    <strong>SLOT-DXB-101D (+19.5m morning departure bias)</strong> under IATA WASG Chapter 9 Slot Performance Monitoring.
   </div>
-
   <div class="kpi-grid">
     <div class="kpi-card teal"><div class="kpi-title">Approved Sectors</div><div class="kpi-value" id="kpiSectors">{total_sectors} / 14</div><div class="kpi-sub">100% Rotation Viability</div></div>
-    <div class="kpi-card"><div class="kpi-title">Daily Block Hours</div><div class="kpi-value" id="kpiBlock">{total_block_hrs:.2f} hrs</div><div class="kpi-sub" id="kpiBlockSub">+3.00 hrs vs. Draft Plan</div></div>
-    <div class="kpi-card teal"><div class="kpi-title">Fleet Utilization</div><div class="kpi-value" id="kpiUtil">{avg_util:.1f}%</div><div class="kpi-sub" id="kpiUtilSub">Freighter Peak: 86.4% (B73F)</div></div>
-    <div class="kpi-card"><div class="kpi-title">Offered Daily Capacity</div><div class="kpi-value" id="kpiSeats">{total_seats:,} Pax</div><div class="kpi-sub" id="kpiCargo">+ {total_cargo:.1f}t Cargo Payload</div></div>
-    <div class="kpi-card amber"><div class="kpi-title">Level 3 Slot Watch</div><div class="kpi-value">{at_risk_slots} Series</div><div class="kpi-sub warn">IST 76.7% | KWI 82.5%</div></div>
+    <div class="kpi-card"><div class="kpi-title">Daily Block Hours</div><div class="kpi-value" id="kpiBlock">{total_block_hrs:.2f}h</div><div class="kpi-sub">Blended Fleet Util: {avg_util}%</div></div>
+    <div class="kpi-card teal"><div class="kpi-title">Daily Pax Seats</div><div class="kpi-value" id="kpiSeats">{total_seats:,}</div><div class="kpi-sub">B738 + B38M Scheduled Cap</div></div>
+    <div class="kpi-card amber"><div class="kpi-title">Daily Cargo Capacity</div><div class="kpi-value" id="kpiCargo">{total_cargo:.1f}t</div><div class="kpi-sub">Main-Deck + Belly Hold</div></div>
+    <div class="kpi-card amber"><div class="kpi-title">WASG Slot Alerts</div><div class="kpi-value">{at_risk_slots} | {off_slot_alerts}</div><div class="kpi-sub warn">80/20 Risk | Ch.9 Off-Slot</div></div>
   </div>
-
   <div class="grid-2">
-    <div class="panel"><h2>1. Daily Fleet Block-Hour Utilization vs. Operational Cap</h2>{util_html}</div>
+    <div class="panel"><h2>1. Fleet Daily Block Hours vs. Max Safe Cap (PAX vs. Cargo)</h2>{util_html}</div>
     <div class="panel"><h2>2. IATA WASG 80/20 Airport Slot Compliance & Safety Margin</h2>{slot_html}</div>
   </div>
-
   <div class="grid-2">
-    <div class="panel"><h2>3. Approved {config.SEASON_CODE} Hub Wave & Freighter Rotation Timeline (UTC)</h2>{gantt_html}</div>
-    <div class="panel"><h2>4. DXB Hub Connection Wave Density (Departures vs. Arrivals UTC)</h2>{wave_html}</div>
+    <div class="panel"><h2>3. IATA WASG Chapter 9: Slot Performance Monitoring (±15m SAL Drift)</h2>{spm_chart_html}</div>
+    <div class="panel">
+      <h2>4. Chapter 9 Off-Slot Tolerance & Mean Bias Audit Log</h2>
+      <table class="schedule-table">
+        <thead><tr><th>Slot Series</th><th>Flight / Stn</th><th>Monitored</th><th>Off-Slot</th><th>Off-Slot %</th><th>Mean Bias</th><th>Abs Drift</th><th>WASG Ch.9 Status</th></tr></thead>
+        <tbody>{spm_table_rows}</tbody>
+      </table>
+    </div>
   </div>
-
+  <div class="panel"><h2>5. DXB Hub Wave-Bank Density (Arrivals vs. Departures by UTC Hour)</h2>{wave_html}</div>
+  <div class="panel"><h2>6. Approved Multi-Tail Rotation Timeline (UTC — Passenger J & Cargo F)</h2>{gantt_html}</div>
   <div class="panel">
-    <h2>5. Approved Corporate Schedules Repository Ledger (<span id="rowCount">{total_sectors}</span> Active Sectors)</h2>
+    <h2>7. Validated & Approved Operating Plan Schedule</h2>
     <table class="schedule-table" id="scheduleTable">
-      <thead>
-        <tr>
-          <th>Flight</th><th>Segment</th><th>Tail</th><th>Equip</th><th>Sector</th>
-          <th>Dep (UTC)</th><th>Arr (UTC)</th><th>Block Hrs</th><th>Seats</th><th>Cargo</th><th>Status</th>
-        </tr>
-      </thead>
+      <thead><tr><th>Flight</th><th>Segment</th><th>Tail</th><th>Equip</th><th>Sector</th><th>DEP (UTC)</th><th>ARR (UTC)</th><th>Block</th><th>Seats</th><th>Cargo</th><th>Status</th></tr></thead>
       <tbody>{table_rows}</tbody>
     </table>
   </div>
-
-  <details>
-    <summary>6. Inspect Published IATA SSIM Chapter 7 Distribution File (200-Char Fixed Width)</summary>
-    <pre>{ssim_text}</pre>
-  </details>
-
-  <div class="footer">
-    DXB AeroSchedule Engine | 100% Synthetic Simulation Dataset for Airline Schedules Planning & Operations Research
-  </div>
-
+  <details><summary>8. Inspect Generated IATA SSIM Chapter 7 Output (200-Char Fixed-Width ASCII)</summary><pre>{ssim_text}</pre></details>
+  <div class="footer">DXB AeroSchedule Engine v2 | Built with Python, SQLite Star Schema, Plotly & IATA WASG (Ch.6/8/9) / SSIM Ch.7 Standards</div>
 <script>
-function filterSegment(seg, btn) {{
-  document.querySelectorAll('.filter-group button').forEach(function(b) {{ b.classList.remove('active'); }});
-  btn.classList.add('active');
-
-  var visible = 0;
-  var sumBlock = 0.0;
-  var sumSeats = 0;
-  var sumCargo = 0.0;
-
-  var rows = document.querySelectorAll('#scheduleTable tbody tr');
-  for (var i = 0; i < rows.length; i++) {{
-    var row = rows[i];
-    if (seg === 'ALL' || row.getAttribute('data-segment') === seg) {{
-      row.style.display = '';
-      visible += 1;
-      sumBlock += parseFloat(row.getAttribute('data-block'));
-      sumSeats += parseInt(row.getAttribute('data-seats'), 10);
-      sumCargo += parseFloat(row.getAttribute('data-cargo'));
-    }} else {{
-      row.style.display = 'none';
-    }}
+  function filterSegment(segment, btn) {{
+    document.querySelectorAll('.filter-group button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const labels = {{ 'ALL': 'All Operations (PAX + Cargo)', 'PAX': 'Passenger J-Class Only', 'CARGO': 'Cargo Freighter F-Class Only' }};
+    document.getElementById('activeViewLabel').textContent = labels[segment];
+    let sectors = 0, block = 0, seats = 0, cargo = 0;
+    document.querySelectorAll('#scheduleTable tbody tr').forEach(row => {{
+      const show = (segment === 'ALL' || row.getAttribute('data-segment') === segment);
+      row.style.display = show ? '' : 'none';
+      if (show) {{
+        sectors += 1;
+        block += parseFloat(row.getAttribute('data-block'));
+        seats += parseInt(row.getAttribute('data-seats'), 10);
+        cargo += parseFloat(row.getAttribute('data-cargo'));
+      }}
+    }});
+    document.getElementById('kpiSectors').textContent = sectors + ' / 14';
+    document.getElementById('kpiBlock').textContent = block.toFixed(2) + 'h';
+    document.getElementById('kpiSeats').textContent = seats.toLocaleString();
+    document.getElementById('kpiCargo').textContent = cargo.toFixed(1) + 't';
   }}
-
-  document.getElementById('rowCount').textContent = visible;
-  document.getElementById('kpiSectors').textContent = visible + ' / 14';
-  document.getElementById('kpiBlock').textContent = sumBlock.toFixed(2) + ' hrs';
-  document.getElementById('kpiSeats').textContent = sumSeats.toLocaleString() + ' Pax';
-  document.getElementById('kpiCargo').textContent = '+ ' + sumCargo.toFixed(1) + 't Cargo Payload';
-
-  if (seg === 'ALL') {{
-    document.getElementById('activeViewLabel').textContent = 'All Operations (PAX + Cargo)';
-    document.getElementById('kpiUtil').textContent = '59.6%';
-    document.getElementById('kpiUtilSub').textContent = 'Freighter Peak: 86.4% (B73F)';
-  }} else if (seg === 'PAX') {{
-    document.getElementById('activeViewLabel').textContent = 'Passenger J-Class Only (3 Tails)';
-    document.getElementById('kpiUtil').textContent = '51.5%';
-    document.getElementById('kpiUtilSub').textContent = 'PAX Peak: 71.1% (A6-SIM3)';
-  }} else {{
-    document.getElementById('activeViewLabel').textContent = 'Cargo Freighter F-Class Only (B73F)';
-    document.getElementById('kpiUtil').textContent = '86.4%';
-    document.getElementById('kpiUtilSub').textContent = '71.7t Main-Deck Payload';
-  }}
-}}
 </script>
 </body>
-</html>"""
-
-    config.OUTPUT_REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    out_path = config.OUTPUT_REPORTS_DIR / "DXB_AeroSchedule_Dashboard.html"
-    out_path.write_text(html_page, encoding="utf-8")
-    print(f"\nInteractive Operations Dashboard generated: {out_path}")
-
+</html>
+"""
+    output_path = config.OUTPUT_REPORTS_DIR / "DXB_AeroSchedule_Dashboard.html"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(html_page, encoding="utf-8")
+    print(f"[DASHBOARD] Interactive HTML dashboard saved to {output_path}")
     if open_browser:
-        webbrowser.open(out_path.resolve().as_uri())
+        webbrowser.open(output_path.resolve().as_uri())
 
 
 if __name__ == "__main__":
