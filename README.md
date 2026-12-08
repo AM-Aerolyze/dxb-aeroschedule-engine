@@ -1,14 +1,14 @@
 # DXB AeroSchedule Engine
-### End-to-End Airline Passenger & Cargo Schedules Planning, Rotation Optimization, Slot Governance & IATA SSIM Publication Suite
+
+**End-to-End Airline Passenger & Cargo Schedules Planning, Rotation Optimization, Slot Governance & IATA SSIM Publication Suite**
 
 [![Python 3.12+](https://shields.io)](https://python.org)
 [![SQLite / SQL](https://shields.io)](https://sqlite.org)
 [![Power BI](https://shields.io)](https://microsoft.com)
 [![IATA Standards](https://shields.io)](https://iata.org)
-> **Live Interactive Operations Command Center:** [Click Here to Launch Live Dashboard](https://github.io)
+
 > **Live Interactive Operations Command Center:** [Click Here to Launch Live Dashboard](https://github.io)
 
-![DXB AeroSchedule Operations Command Center](powerbi/dashboard_preview.png)
 ---
 
 ## 1. Executive Summary
