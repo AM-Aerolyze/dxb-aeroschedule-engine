@@ -1,0 +1,5 @@
+slot_series_id,flight_number,airport_iata,movement_type,monitored_operations,on_slot_ops,off_slot_ops,off_slot_rate_pct,mean_signed_bias_mins,mean_abs_drift_mins,early_breaches,late_breaches,spm_compliance_status
+SLOT-DXB-101D,FZ101,DXB,DEP,94,28,66,70.21,19.9,19.9,0,66,CRITICAL - CHRONIC OFF-SLOT MISUSE (WASG CH.9)
+SLOT-KWI-201A,FZ201,KWI,ARR,66,50,16,24.24,9.8,10.9,0,16,WARNING - TOLERANCE BAND DRIFT
+SLOT-IST-412A,FZ412,IST,ARR,46,45,1,2.17,1.6,5.1,1,0,COMPLIANT - WITHIN SAL TOLERANCE
+SLOT-DOH-105A,FZ105,DOH,ARR,81,81,0,0.0,-0.4,4.5,0,0,COMPLIANT - WITHIN SAL TOLERANCE
