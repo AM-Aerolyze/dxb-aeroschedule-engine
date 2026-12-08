@@ -5,8 +5,8 @@
 [![SQLite / SQL](https://shields.io)](https://sqlite.org)
 [![Power BI](https://shields.io)](https://microsoft.com)
 [![IATA Standards](https://shields.io)](https://iata.org)
-> **Live Interactive Operations Command Center:** [Click Here to Launch Live Dashboard](https://am-aerolyze.github.io/dxb-aeroschedule-engine/output/reports/DXB_AeroSchedule_Dashboard.html
-))
+> **Live Interactive Operations Command Center:** [Click Here to Launch Live Dashboard](https://github.io)
+> **Live Interactive Operations Command Center:** [Click Here to Launch Live Dashboard](https://github.io)
 
 ![DXB AeroSchedule Operations Command Center](powerbi/dashboard_preview.png)
 ---
@@ -21,6 +21,8 @@
 4. **IATA 80/20 Airport Slot Governance & SCR Generator (`SQL + Python`):** Monitors seasonal slot utilization against the IATA Worldwide Airport Slot Guidelines (WASG) 80% historic precedence threshold and generates formatted **IATA Chapter 6 SCR (Slot Clearance Request)** teletype messages.
 5. **IATA SSIM Chapter 7 Publisher (`Python`):** Exports and validates strict 200-character ASCII distribution files (`Record Types 1, 2, 3, and 5`) for downstream GDS, airport, and interline systems.
 6. **Executive Power BI Star-Schema Layer (`SQL Views + Power BI`):** Generates analytical views (`vw_bi_fact_flight_legs`, `vw_bi_fact_tail_utilization`, `vw_bi_fact_slot_governance`) for C-suite fleet utilization and slot-risk visualization.
+7. **IATA WASG Chapter 9 Slot Performance Monitoring (SPM) (`SQL + Python`):** Decouples **80/20 Historic Precedence cancellation exposure** (`vw_bi_fact_slot_governance`) from **±15m SAL off-slot tolerance drift** (`vw_bi_fact_spm_drift`), flagging chronic arrival/departure bias (e.g., `SLOT-DXB-101D` at +19.5m morning-wave drift) separately from series cancellation counts.
+
 
 ---
 
@@ -67,27 +69,28 @@
 
 ```text
 dxb-aeroschedule-engine/
-├── run_pipeline.py              # One-command master end-to-end orchestrator
-├── requirements.txt             # Reproducible Python dependencies
-├── README.md                    # Executive documentation & Power BI blueprint
+├── run_pipeline.py                  # One-command master end-to-end orchestrator
+├── requirements.txt                 # Reproducible Python dependencies
+├── README.md                        # Executive documentation & Power BI blueprint
 ├── sql/
-│   ├── schema.sql               # Corporate Schedules Repository DDL
-│   ├── slot_analytics.sql       # IATA 80/20 slot compliance & buffer query
-│   └── bi_views.sql             # Star-schema views for Power BI reporting
+│   ├── schema.sql                   # Corporate Schedules Repository DDL
+│   ├── slot_analytics.sql           # IATA 80/20 slot compliance & buffer query
+│   ├── v2_spm_slot_monitoring.sql   # IATA WASG Ch.9 off-slot tolerance drift view
+│   └── bi_views.sql                 # Star-schema views for Power BI reporting
 ├── src/
-│   ├── config.py                # Fleet specs, MGT buffers, curfews & thresholds
-│   ├── db_builder.py            # Database initializer & synthetic schedule seeder
-│   ├── rotation_validator.py    # Tail continuity, MGT & curfew audit engine
-│   ├── schedule_optimizer.py    # Tactical retime, tail-swap & cascade solver
-│   ├── slot_monitor.py          # 80/20 slot monitor & IATA SCR teletype builder
-│   ├── ssim_engine.py           # Fixed-width 200-char IATA SSIM Ch.7 publisher
-│   └── bi_exporter.py           # Star-schema CSV exporter for Power BI Desktop
+│   ├── config.py                    # Fleet specs, MGT buffers, curfews & thresholds
+│   ├── db_builder.py                # Database initializer & synthetic schedule seeder
+│   ├── rotation_validator.py        # Tail continuity, MGT & curfew audit engine
+│   ├── schedule_optimizer.py        # Tactical retime, tail-swap & cascade solver
+│   ├── slot_monitor.py              # 80/20 slot monitor & IATA SCR teletype builder
+│   ├── spm_monitor.py               # Post-ops ±15m SAL tolerance drift & bias auditor
+│   ├── ssim_engine.py               # Fixed-width 200-char IATA SSIM Ch.7 publisher
+│   └── bi_exporter.py               # Star-schema CSV exporter for Power BI Desktop
 ├── output/
-│   └── ssim/                    # Published IATA SSIM (.ssim) distribution files
+│   └── ssim/                        # Published IATA SSIM (.ssim) distribution files
 └── powerbi/
-    └── data/                    # Clean Star-Schema CSV tables for Power BI
+    └── data/                        # Clean Star-Schema CSV tables for Power BI
 ```
-
 ---
 
 ## 4. Quickstart Execution
