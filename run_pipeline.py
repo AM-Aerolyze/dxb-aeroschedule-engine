@@ -17,27 +17,30 @@ from src.db_builder import build_database
 from src.rotation_validator import run_validation
 from src.schedule_optimizer import run_optimization_pipeline
 from src.slot_monitor import run_slot_governance
+from src.spm_monitor import run_spm_monitoring
 from src.ssim_engine import run_ssim_publication
 
 
 def main() -> None:
-    """Run all 7 stages of the DXB AeroSchedule Engine."""
-    print("=================================================================")
-    print("  DXB AEROSCHEDULE ENGINE - END-TO-END SCHEDULES PLANNING SUITE  ")
-    print("=================================================================")
+    """Run all 8 stages of the DXB AeroSchedule Engine."""
+    print("=" * 70)
+    print(" DXB AEROSCHEDULE ENGINE - END-TO-END SCHEDULES PLANNING SUITE ")
+    print("=" * 70)
 
     build_database()
     run_validation()
     run_optimization_pipeline()
     run_slot_governance()
+    run_spm_monitoring()
     run_ssim_publication()
     build_and_export_bi_views()
     generate_html_dashboard(open_browser=False)
 
-    print("\n=================================================================")
-    print("  PIPELINE COMPLETE: SSIM, POWER BI DATA & DASHBOARD READY       ")
-    print("=================================================================")
+    print("\n" + "=" * 70)
+    print(" PIPELINE COMPLETE: SSIM, POWER BI DATA & DASHBOARD READY ")
+    print("=" * 70)
 
 
 if __name__ == "__main__":
     main()
+
